@@ -1,5 +1,29 @@
 document.addEventListener("DOMContentLoaded", () => {
 
+    // LÓGICA DE APERTURA DESDE EL CORREO (ACCIÓN EDITAR)
+    const urlParams = new URLSearchParams(window.location.search);
+    const idPolizaCorreo = urlParams.get('id');
+    const accionCorreo = urlParams.get('accion');
+    const tokenCorreo = urlParams.get('token');
+
+    if (idPolizaCorreo && accionCorreo === "editar" && tokenCorreo === "PanelSeguro2026") {
+        // Esperamos a que las pólizas carguen de Firebase para ubicarla por su ID único
+        const intervaloEspera = setInterval(() => {
+            if (typeof polizas !== "undefined" && polizas.length > 0) {
+                clearInterval(intervaloEspera);
+                const indexEncontrado = polizas.findIndex(p => p.idFirebase === idPolizaCorreo);
+                if (indexEncontrado !== -1) {
+                    // Selecciona y carga los datos en el formulario automáticamente
+                    if (typeof seleccionarPolizaParaEdicion === "function") {
+                        seleccionarPolizaParaEdicion(indexEncontrado);
+                    }
+                } else {
+                    console.warn("No se encontró la póliza con el ID de Firebase proporcionado.");
+                }
+            }
+        }, 300);
+    }
+
     // 1. CARGAR DATOS ALMACENADOS AL INICIAR
     if (typeof cargarPolizasGuardadas === "function") {
         cargarPolizasGuardadas();
@@ -163,14 +187,76 @@ if (btnExportarMes) {
 }
 
 function refrescarDashboardInicio() {
-    // Sincronizar Tablas de Vencimientos en la Casita
-    procesarTablaParaInicio("tabla-vencen-este-mes", "tabla-vencen-este-mes-inicio");
-    procesarTablaParaInicio("tabla-vencen-proximo-mes", "tabla-vencen-proximo-mes-inicio");
+    
+    const tablaEsteMesInicio = document.getElementById("tabla-vencen-este-mes-inicio");
+    const tablaProximoMesInicio = document.getElementById("tabla-vencen-proximo-mes-inicio");
+
+    if (tablaEsteMesInicio && typeof obtenerPolizasVencenEsteMes === "function") {
+        const listaEsteMes = obtenerPolizasVencenEsteMes();
+        tablaEsteMesInicio.innerHTML = construirFilasTablaInicio(listaEsteMes);
+    }
+
+    if (tablaProximoMesInicio && typeof obtenerPolizasVencenProximoMes === "function") {
+        const listaProximoMes = obtenerPolizasVencenProximoMes();
+        tablaProximoMesInicio.innerHTML = construirFilasTablaInicio(listaProximoMes);
+    }
 
     // Dibujo de la gráfica en la Casita
     if (typeof renderizarGraficoMovimiento === "function") {
         renderizarGraficoMovimiento();
     }
+}
+
+function construirFilasTablaInicio(lista) {
+    if (lista.length === 0) {
+        return `<tr><td colspan="5" class="mensaje-tabla-vacia">No hay pólizas registradas para este periodo.</td></tr>`;
+    }
+
+    const fechaHoy = new Date();
+    fechaHoy.setHours(0, 0, 0, 0);
+
+    return lista.map(p => {
+        const cliente = p.cliente || "-";
+        const tipoSeguro = p.tipoPoliza || "-";
+        const aseguradora = p.aseguradora ? ` / ${p.aseguradora}` : "";
+        const tipoYAseguradora = tipoSeguro + aseguradora;
+        const numPoliza = p.numeroPoliza || "-";
+        const finVigenciaStr = p.finVigencia || "-";
+
+        let diasRestantesText = "N/A";
+        let claseBadge = "badge-activo";
+
+        if (finVigenciaStr && finVigenciaStr !== "-") {
+            const partesFecha = finVigenciaStr.split("-");
+            if (partesFecha.length === 3) {
+                const fechaFin = new Date(partesFecha[0], partesFecha[1] - 1, partesFecha[2]);
+                fechaFin.setHours(0, 0, 0, 0);
+
+                const diferenciaMs = fechaFin.getTime() - fechaHoy.getTime();
+                const diasRestantes = Math.ceil(diferenciaMs / (1000 * 60 * 60 * 24));
+
+                diasRestantesText = diasRestantes;
+
+                if (diasRestantes <= 5) {
+                    claseBadge = "badge-rojo";     // 5 días o menos, o vencidos
+                } else if (diasRestantes <= 15) {
+                    claseBadge = "badge-amarillo"; // 6 a 15 días
+                } else {
+                    claseBadge = "badge-verde";    // más de 15 días
+                }
+            }
+        }
+
+        return `
+            <tr class="fila-clicable" onclick="verDetalleCliente('${numPoliza}')">
+                <td><strong>${cliente}</strong></td>
+                <td>${tipoYAseguradora}</td>
+                <td>${numPoliza}</td>
+                <td>${finVigenciaStr}</td>
+                <td><span class="badge ${claseBadge}">${diasRestantesText}</span></td>
+            </tr>
+        `;
+    }).join("");
 }
 
 function procesarTablaParaInicio(idOrigen, idDestino) {

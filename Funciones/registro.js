@@ -206,7 +206,10 @@ function actualizarPolizaSeleccionada() {
 // 4. LIMPIAR CAMPOS DEL FORMULARIO
 function limpiarFormularioRegistro() {
     const inputCodigo = document.getElementById("codigoPoliza") || document.getElementById("codigo");
-    if (inputCodigo) inputCodigo.value = "";
+    if (inputCodigo) {
+        inputCodigo.value = typeof generarSiguienteCodigoPoliza === "function" ? generarSiguienteCodigoPoliza() : "";
+        inputCodigo.readOnly = true;
+    }
 
     document.getElementById("tipoPoliza").value = "";
     document.getElementById("aseguradora").value = "";
@@ -225,6 +228,29 @@ function limpiarFormularioRegistro() {
     document.getElementById("finVigencia").value = "";
     document.getElementById("estadoPoliza").value = "Pendiente";
     polizaSeleccionadaIndex = null;
+}
+
+function generarSiguienteCodigoPoliza() {
+    const anioActual = new Date().getFullYear();
+    let maxSecuencial = 0;
+
+    if (typeof polizas !== "undefined" && polizas.length > 0) {
+        polizas.forEach(p => {
+            const codigoExistente = String(p.codigo || p.codigoPoliza || "").trim();
+            const partes = codigoExistente.split("-");
+            if (partes.length === 3 && partes[0] === "FA") {
+                const secuencialNum = parseInt(partes[2], 10);
+                if (!isNaN(secuencialNum) && secuencialNum > maxSecuencial) {
+                    maxSecuencial = secuencialNum;
+                }
+            }
+        });
+    }
+
+    const siguienteSecuencial = maxSecuencial + 1;
+    const secuencialFormateado = String(siguienteSecuencial).padStart(4, '0');
+
+    return `FA-${anioActual}-${secuencialFormateado}`;
 }
 
 //Exportar Excel

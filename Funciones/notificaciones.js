@@ -71,6 +71,7 @@ function verificarYEnviarNotificacionesPolizas(listaPolizas) {
                 numero_poliza: numPoliza,
                 placa_detalle: p.placaDetalle || p.placa || p.detalle || "-",
                 fin_vigencia: fechaFinStr,
+                enlace_editar: `https://dyanall.github.io/Panel_Ejecutivo/Panel.html?id=${p.idFirebase}&accion=editar&token=PanelSeguro2026`
             };
 
             if (tieneEndoso) {
