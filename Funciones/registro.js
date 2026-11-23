@@ -208,7 +208,7 @@ function limpiarFormularioRegistro() {
     const inputCodigo = document.getElementById("codigoPoliza") || document.getElementById("codigo");
     if (inputCodigo) {
         inputCodigo.value = typeof generarSiguienteCodigoPoliza === "function" ? generarSiguienteCodigoPoliza() : "";
-        inputCodigo.readOnly = true;
+        inputCodigo.readOnly = false;
     }
 
     document.getElementById("tipoPoliza").value = "";
